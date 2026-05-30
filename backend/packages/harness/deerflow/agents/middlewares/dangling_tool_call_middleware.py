@@ -1,16 +1,16 @@
 """Middleware to fix dangling tool calls in message history.
 
-A dangling tool call occurs when an AIMessage contains tool_calls but there are
-no corresponding ToolMessages in the history (e.g., due to user interruption or
-request cancellation). This causes LLM errors due to incomplete message format.
+悬挂的工具调用（Dangling tool call）是指当 AIMessage 中包含了 tool_calls（工具调用），
+但历史记录中却没有与之对应的 ToolMessages 的情况（例如，由于用户中断或请求取消而导致）。
+这会导致消息格式不完整，从而引发大语言模型（LLM）报错。
 
-This middleware intercepts the model call to detect and patch such gaps by
-inserting synthetic ToolMessages with an error indicator immediately after the
-AIMessage that made the tool calls, ensuring correct message ordering.
+该中间件会拦截模型调用，通过在发出工具调用的 AIMessage 之后立即插入带有错误标识的合成
+ ToolMessages，来检测并修补此类缺失，从而确保正确的消息顺序。
 
-Note: Uses wrap_model_call instead of before_model to ensure patches are inserted
-at the correct positions (immediately after each dangling AIMessage), not appended
-to the end of the message list as before_model + add_messages reducer would do.
+注意： 此处使用的是 wrap_model_call 而不是 before_model。
+这是为了确保修补程序能插入到正确的位置（紧跟在每个悬挂的 AIMessage 之后），
+而不是像 before_model 加上 add_messages 减速器（reducer）那样，只是被追加到消息列表的末尾。
+https://gemini.google.com/app/7ccebb1252793043
 """
 
 import json

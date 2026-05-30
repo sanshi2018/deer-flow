@@ -23,16 +23,21 @@ class ClarificationMiddlewareState(AgentState):
 
 
 class ClarificationMiddleware(AgentMiddleware[ClarificationMiddlewareState]):
-    """Intercepts clarification tool calls and interrupts execution to present questions to the user.
+    """拦截澄清类工具调用，并中断执行以向用户提出问题。
 
-    When the model calls the `ask_clarification` tool, this middleware:
-    1. Intercepts the tool call before execution
-    2. Extracts the clarification question and metadata
-    3. Formats a user-friendly message
-    4. Returns a Command that interrupts execution and presents the question
-    5. Waits for user response before continuing
+    当模型调用 ask_clarification 工具时，该中间件会：
 
-    This replaces the tool-based approach where clarification continued the conversation flow.
+    在执行前拦截该工具调用
+
+    提取澄清问题及元数据
+
+    格式化为用户友好的消息
+
+    返回一个中断执行并呈现问题的命令 (Command)
+
+    在继续执行前等待用户回复
+
+    这取代了以往通过工具让澄清过程继续顺延对话流的方式。
     """
 
     state_schema = ClarificationMiddlewareState

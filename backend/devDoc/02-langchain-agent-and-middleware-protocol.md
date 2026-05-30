@@ -254,6 +254,7 @@ graph.add_conditional_edges(loop_exit_node, _make_model_to_tools_edge(...), mode
 Note: Uses wrap_model_call instead of before_model to ensure patches are inserted
 in the correct position within the message list, not appended to the end as
 before_model + add_messages reducer would do.
+https://gemini.google.com/app/7ccebb1252793043
 ```
 
 **展开解释**：`before_model` 返回的 dict 会经过 `add_messages` reducer **追加**到 messages 末尾。但孤儿 `tool_calls` 的修复需要"在原位置后插入占位 ToolMessage"，**位置敏感**。`wrap_model_call` 修改的是发给 LLM 的 `request.messages`（不入 state），可以精确控制顺序 —— 这是个**框架行为驱动的设计选择**，不读源码注释绝对踩坑。
@@ -663,6 +664,7 @@ for t in [tracer1, tracer2]:
 > 2. 用 `after_model` 不行 —— 一次 AIMessage 可能含多个 tool_calls，你"想拦其中一个、放过其他"做不到（LangGraph 的 tools_node 是并行 all-or-nothing）。
 > 3. LangChain 1.2 标配的 `HumanInTheLoopMiddleware`（在 `langchain.agents.middleware.human_in_the_loop`）就是用 `wrap_tool_call` + `interrupt()` 实现的，可以直接抄。
 > **DeerFlow 中 `ClarificationMiddleware` 是 HITL 的轻量变体**：它不等用户回复，而是直接结束 agent 把澄清问题暴露给用户、下次用户回复时作为新 user message 进来。
+> https://gemini.google.com/gem/823252f8dc95/055acf44a2dc6fb2
 
 ---
 
