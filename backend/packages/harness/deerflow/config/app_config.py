@@ -199,6 +199,7 @@ class AppConfig(BaseModel):
         load_stream_bridge_config_from_dict(config.stream_bridge.model_dump() if config.stream_bridge is not None else None)
         load_acp_config_from_dict({name: agent.model_dump() for name, agent in acp_agents.items()})
 
+        # 配置改了 checkpointer 后端（如从 sqlite 切到 postgres），就要把 LangGraph 的 Checkpointer 单例摧毁重建。
         if previous_checkpointer_config != config.checkpointer:
             # These runtime singletons derive their backend from checkpointer config.
             # Keep imports local to avoid cycles: both providers import get_app_config.
@@ -277,6 +278,7 @@ class AppConfig(BaseModel):
         Returns:
             The config with environment variables resolved.
         """
+        # 递归终止条件
         if isinstance(config, str):
             if config.startswith("$"):
                 env_value = os.getenv(config[1:])
