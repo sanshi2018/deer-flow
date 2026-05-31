@@ -1,17 +1,15 @@
-"""LangGraph compatibility auth handler — shares JWT logic with Gateway.
+"""LangGraph 兼容性认证处理器 —— 与 Gateway 共享 JWT 逻辑。
 
-The default DeerFlow runtime is embedded in the FastAPI Gateway; scripts and
-Docker deployments do not load this module.  It is retained for LangGraph
-tooling, Studio, or direct LangGraph Server compatibility through
-``langgraph.json``'s ``auth.path``.
+默认的 DeerFlow 运行时嵌入在 FastAPI Gateway 中；
+脚本和 Docker 部署不会加载此模块。保留它是为了通过 langgraph.json 的 auth.path 来支持 LangGraph 工具链、Studio 或直接与 LangGraph Server 的兼容。
 
-When that compatibility path is used, this module reuses the same JWT and CSRF
-rules as Gateway so both modes validate sessions consistently.
+当使用该兼容性路径时，此模块会复用与 Gateway 相同的 JWT 和 CSRF 规则，从而确保两种模式下的会话验证保持一致。
 
-Two layers:
-  1. @auth.authenticate — validates JWT cookie, extracts user_id,
-     and enforces CSRF on state-changing methods (POST/PUT/DELETE/PATCH)
-  2. @auth.on — returns metadata filter so each user only sees own threads
+包含两个层级：
+
+@auth.authenticate —— 验证 JWT cookie，提取 user_id，并在会改变状态的方法（POST/PUT/DELETE/PATCH）上强制执行 CSRF 校验。
+
+@auth.on —— 返回元数据过滤器，确保每个用户只能看到属于自己的线程。
 """
 
 import secrets
