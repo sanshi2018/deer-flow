@@ -579,12 +579,10 @@ class DeerFlowClient:
             context["agent_name"] = self._agent_name
 
         seen_ids: set[str] = set()
-        # Cross-mode handoff: ids already streamed via LangGraph ``messages``
-        # mode so the ``values`` path skips re-synthesis of the same message.
+        # Cross-mode handoff: ID 已通过 LangGraph 的 messages 模式进行流式传输，因此 values 路径会跳过对同一消息的重复合成。
+        # Cross-mode handoff: 跨模式衔接 / 跨模式交接。指系统在不同的数据获取或处理模式（这里指 messages 模式和 values 模式）之间进行切换。
         streamed_ids: set[str] = set()
-        # The same message id carries identical cumulative ``usage_metadata``
-        # in both the final ``messages`` chunk and the values snapshot —
-        # count it only on whichever arrives first.
+        # 同一消息 ID 在最终的 messages 数据块（chunk）和 values 快照（snapshot）中携带着完全相同的累计usage_metadata —— 仅在先到达的那一个中进行计费/计数。
         counted_usage_ids: set[str] = set()
         sent_additional_kwargs_by_id: dict[str, dict[str, Any]] = {}
         cumulative_usage: dict[str, int] = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}

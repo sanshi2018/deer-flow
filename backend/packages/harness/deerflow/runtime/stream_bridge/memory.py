@@ -23,10 +23,11 @@ class _RunStream:
 
 
 class MemoryStreamBridge(StreamBridge):
-    """Per-run in-memory event log implementation.
+    """
+    每次运行的内存事件日志实现。
 
-    Events are retained for a bounded time window per run so late subscribers
-    and reconnecting clients can replay buffered events from ``Last-Event-ID``.
+    事件在每次运行期间会在一个有限的时间窗口内保留（Bounded time window: 指一个固定的时间范围（例如只保留过去 5 分钟的事件），超出这个时间的旧事件会被自动清理。）
+    以便迟到的订阅者和重新连接的客户端可以从 Last-Event-ID 开始重放缓冲区中的事件。
     """
 
     def __init__(self, *, queue_maxsize: int = 256) -> None:

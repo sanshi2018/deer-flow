@@ -189,12 +189,10 @@ class ViewImageMiddleware(AgentMiddleware[ViewImageMiddlewareState]):
 
     @override
     def before_model(self, state: ViewImageMiddlewareState, runtime: Runtime) -> dict | None:
-        """Inject image details message before LLM call if view_image tools have completed (sync version).
+        """若 view_image 工具已执行完毕，则在 LLM 调用前注入图像详情消息（同步版本）。
 
-        This runs before each LLM call, checking if the previous turn included view_image
-        tool calls that have all completed. If so, it injects a human message with the image
-        details so the LLM can see and analyze the images.
-
+        该函数在每次 LLM 调用前运行，用于检查上一个轮次中是否包含已全部执行完毕的 view_image 工具调用。
+        如果是，它会注入一条包含图像详情的用户消息（human message），以便 LLM 能够看到并分析这些图像。
         Args:
             state: Current state
             runtime: Runtime context (unused but required by interface)

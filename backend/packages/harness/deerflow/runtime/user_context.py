@@ -1,35 +1,28 @@
-"""Request-scoped user context for user-based authorization.
+"""
+基于用户授权的请求级用户上下文（Request-scoped user context）
+本模块包含一个 :class:~contextvars.ContextVar，网关的身份验证中间件（auth middleware）在成功认证后会对其进行设置。
+仓储层（Repository）的方法通过一个哨兵默认参数（sentinel default parameter）来读取该上下文变量，
+从而使路由层（routers）无需编写冗余的 user_id`` 样板代码。
 
-This module holds a :class:`~contextvars.ContextVar` that the gateway's
-auth middleware sets after a successful authentication. Repository
-methods read the contextvar via a sentinel default parameter, letting
-routers stay free of ``user_id`` boilerplate.
+仓储层 user_id 参数的三态语义（该模块的消费端位于 deerflow.persistence.*）：
 
-Three-state semantics for the repository ``user_id`` parameter (the
-consumer side of this module lives in ``deerflow.persistence.*``):
+_AUTO（模块私有哨兵，默认值）：从上下文变量（contextvar）中读取；如果未设置，则抛出 :class:RuntimeError``。
 
-- ``_AUTO`` (module-private sentinel, default): read from contextvar;
-  raise :class:`RuntimeError` if unset.
-- Explicit ``str``: use the provided value, overriding contextvar.
-- Explicit ``None``: no WHERE clause — used only by migration scripts
-  and admin CLIs that intentionally bypass isolation.
+显式 str：使用提供的值，覆盖上下文变量。
 
-Dependency direction
---------------------
-``persistence`` (lower layer) reads from this module; ``gateway.auth``
-(higher layer) writes to it. ``CurrentUser`` is defined here as a
-:class:`typing.Protocol` so that ``persistence`` never needs to import
-the concrete ``User`` class from ``gateway.auth.models``. Any object
-with an ``.id: str`` attribute structurally satisfies the protocol.
+显式 None：不应用 WHERE 子句 —— 仅用于有意绕过隔离的迁移脚本和管理员命令行工具（CLIs）。
 
-Asyncio semantics
------------------
-``ContextVar`` is task-local under asyncio, not thread-local. Each
-FastAPI request runs in its own task, so the context is naturally
-isolated. ``asyncio.create_task`` and ``asyncio.to_thread`` inherit the
-parent task's context, which is typically the intended behaviour; if
-a background task must *not* see the foreground user, wrap it with
-``contextvars.copy_context()`` to get a clean copy.
+依赖方向 (Dependency direction)
+persistence（底层）读取本模块；gateway.auth（高层）向其写入。
+CurrentUser 在此处被定义为一个 :class:typing.Protocol，这样 persistence就永远不需要从gateway.auth.models中导入具体的User类。
+任何具有.id: str`` 属性的对象在结构上都满足该协议（duck typing / 结构化子类型）。
+
+Asyncio 语义 (Asyncio semantics)
+在 asyncio 环境下，ContextVar 是任务局部（task-local）的，而非线程局部（thread-local）。
+每个 FastAPI 请求都在其独立的任务中运行，
+因此上下文天然是隔离的。asyncio.create_task 和 asyncio.to_thread 会继承父任务的上下文，
+这通常是符合预期的行为；如果后台任务绝对不能看到前台用户，
+请使用 contextvars.copy_context() 对其进行包装以获取一个干净的副本。
 """
 
 from __future__ import annotations
