@@ -806,6 +806,15 @@ def apply_prompt_template(
     custom_mounts_section = _build_custom_mounts_section(app_config=app_config)
     acp_and_mounts_section = "\n".join(section for section in (acp_section, custom_mounts_section) if section)
 
+
+    # 构建并返回完全静态的系统提示词（System Prompt）。
+    # 记忆（Memory）和当前日期是通过 DynamicContextMiddleware 在每轮对话中，
+    # 作为第一个 HumanMessage 里的 <system-reminder> 注入的，
+    # 从而保持该提示词在不同用户和会话之间完全一致，以最大化复用前缀缓存（Prefix-Cache）。
+    # ⭐ 关键设计:这段静态 prompt 对所有用户/会话保持一致,以最大化 prefix cache 命中
+    # 日期、记忆通过 DynamicContextMiddleware 在 first HumanMessage 里以
+    # <system-reminder> 形式注入
+
     # Build and return the fully static system prompt.
     # Memory and current date are injected per-turn via DynamicContextMiddleware
     # as a <system-reminder> in the first HumanMessage, keeping this prompt

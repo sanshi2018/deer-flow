@@ -17,6 +17,8 @@ def allowed_tool_names_for_skills(skills: list[Skill]) -> set[str] | None:
     skill declares allowed-tools. Once any skill declares the field, legacy
     skills without the field contribute no tools instead of disabling the
     explicit restrictions from other skills.
+    没有任何 skill 声明 allowed-tools 字段 → 全放行（legacy 兼容）
+    任何一个 skill 显式声明了 allowed-tools → 进入严格白名单模式，没声明的 skill 不再贡献任何工具
     """
     if not skills:
         return None

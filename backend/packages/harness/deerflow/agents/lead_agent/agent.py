@@ -348,6 +348,8 @@ def make_lead_agent(config: RunnableConfig):
 
 
 def _make_lead_agent(config: RunnableConfig, *, app_config: AppConfig):
+    # args  RunnableConfig: langchain的
+    #       AppConfig: 用户自定义的
     # Lazy import to avoid circular dependency
     from deerflow.tools import get_available_tools
     from deerflow.tools.builtins import setup_agent, update_agent
@@ -358,13 +360,22 @@ def _make_lead_agent(config: RunnableConfig, *, app_config: AppConfig):
     thinking_enabled = cfg.get("thinking_enabled", True)
     reasoning_effort = cfg.get("reasoning_effort", None)
     requested_model_name: str | None = cfg.get("model_name") or cfg.get("model")
+    # 是否挂TodoMiddleware（注入write_todos工具）
     is_plan_mode = cfg.get("is_plan_mode", False)
+    # 是否挂task()工具 + 中间件限并发
     subagent_enabled = cfg.get("subagent_enabled", False)
     max_concurrent_subagents = cfg.get("max_concurrent_subagents", 3)
+    # 是否走 bootstrap 分支（用于自定义 agent 创建流程）
     is_bootstrap = cfg.get("is_bootstrap", False)
+    # 是否走 custom agent 分支
     agent_name = validate_agent_name(cfg.get("agent_name"))
 
     agent_config = load_agent_config(agent_name) if not is_bootstrap else None
+    # bootstrap 是"创建 agent 流程"本身 ——
+    # 此时 agent 尚未存在，没有 SOUL.md / config.yaml 给它读
+    
+    # bootstrap 用一个特殊 available_skills = {"bootstrap"} ——
+    # 只加载 bootstrap 这一个特殊 skill 进 prompt（引导模型如何 setup_agent）
     available_skills = _available_skill_names(agent_config, is_bootstrap)
     # Custom agent model from agent config (if any), or None to let _resolve_model_name pick the default
     agent_model_name = agent_config.model if agent_config and agent_config.model else None

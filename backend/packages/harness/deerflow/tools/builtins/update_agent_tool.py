@@ -117,13 +117,13 @@ def update_agent(
     if not agent_name:
         return _err("update_agent is only available inside a custom agent's chat. There is no agent_name in the current runtime context, so there is nothing to update. If you are inside the bootstrap flow, use setup_agent instead.")
 
-    # Resolve the active user so that updates only affect this user's agent.
-    # ``resolve_runtime_user_id`` prefers ``runtime.context["user_id"]`` (set by
-    # the gateway from the auth-validated request) and falls back to the
-    # contextvar, then DEFAULT_USER_ID. This matches setup_agent so a user
-    # creating an agent and later refining it always touches the same files,
-    # even if the contextvar gets lost across an async/thread boundary
-    # (issue #2782 / #2862 class of bugs).
+    # 解析当前的活动用户，以确保更新仅影响该用户的智能体（Agent）。
+    # ``resolve_runtime_user_id`` 会优先读取 ``runtime.context["user_id"]``
+    # （该值由网关根据经过身份验证的请求进行设置），如果不存在，则降级回
+    # contextvar（上下文变量），最后再降级到 DEFAULT_USER_ID。
+    # 这与 setup_agent 的逻辑一致，从而确保用户在创建智能体以及随后对其进行
+    # 完善时，始终操作的是相同的文件，即使 contextvar 在跨异步/线程边界时
+    # 丢失也是如此（这解决了一类如 issue #2782 / #2862 的 Bug）。
     user_id = resolve_runtime_user_id(runtime)
 
     # Reject an unknown ``model`` *before* touching the filesystem. Otherwise

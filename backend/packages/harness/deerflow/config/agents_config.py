@@ -127,10 +127,10 @@ def load_agent_config(name: str | None, *, user_id: str | None = None) -> AgentC
 
 
 def load_agent_soul(agent_name: str | None, *, user_id: str | None = None) -> str | None:
-    """Read the SOUL.md file for a custom agent, if it exists.
+    """读取自定义智能体（Agent）的 SOUL.md 文件（如果存在）。
 
-    SOUL.md defines the agent's personality, values, and behavioral guardrails.
-    It is injected into the lead agent's system prompt as additional context.
+    SOUL.md 定义了该智能体的性格特质、价值观以及行为红线（Guardrails）。
+    它会被作为额外上下文，注入到主智能体（Lead Agent）的系统提示词（System Prompt）中。
 
     Args:
         agent_name: The name of the agent or None for the default agent.
