@@ -738,7 +738,7 @@ print(f"  ✅ 默认 tool_freq_warn=30 / tool_freq_hard_limit=50,中等敏感度
 
 ---
 
-## 🎤 面试视角
+## 🎤 进阶视野
 
 ### 业务型大厂卷
 

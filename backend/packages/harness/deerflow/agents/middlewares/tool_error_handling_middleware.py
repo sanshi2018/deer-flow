@@ -106,8 +106,8 @@ def _build_runtime_middlewares(
 
         provider_cls = resolve_variable(guardrails_config.provider.use)
         provider_kwargs = dict(guardrails_config.provider.config) if guardrails_config.provider.config else {}
-        # Pass framework hint if the provider accepts it (e.g. for config discovery).
-        # Built-in providers like AllowlistProvider don't need it, so only inject
+        # 如果服务提供商（Provider）接受，则传递框架提示（Hint）（例如用于配置发现）。
+        # 像 AllowlistProvider 这样的内置服务提供商不需要它，因此仅在需要时注入。
         # when the constructor accepts 'framework' or '**kwargs'.
         if "framework" not in provider_kwargs:
             try:

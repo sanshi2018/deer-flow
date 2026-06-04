@@ -226,32 +226,27 @@ def _clean_bold_title(raw: str) -> str:
 
 
 def extract_outline(md_path: Path) -> list[dict]:
-    """Extract document outline (headings) from a Markdown file.
+    """从 Markdown 文件中提取文档大纲（标题）。
 
-    Recognises three heading styles produced by pymupdf4llm:
+识别由 pymupdf4llm 生成的三种标题样式：
 
-    1. Standard Markdown headings: lines starting with one or more '#'.
-       Inline ``**...**`` wrappers and adjacent bold spans (``** **``) are
-       cleaned so the title is plain text.
+1. 标准 Markdown 标题：以一个或多个 '#' 开头的行。
+   内联的 ``**...**`` 标记和相邻的粗体跨度（``** **``）会被清理，以确保标题为纯文本。
 
-    2. Bold-only structural headings: ``**ITEM 1. BUSINESS**``, ``**PART II**``,
-       etc.  SEC filings use bold+caps for section headings with the same font
-       size as body text, so pymupdf4llm cannot promote them to # headings.
+2. 纯粗体结构标题：``**ITEM 1. BUSINESS**``、``**PART II**`` 等。
+   SEC（美国证券交易委员会）文件对章节标题使用粗体加全大写字母，且字体大小与正文相同，因此 pymupdf4llm 无法将它们提取升级为 # 标题。
 
-    3. Split-bold headings: ``**1** **Introduction**``, ``**3.2** **Attention**``.
-       pymupdf4llm emits these when the section number and title text are
-       separate spans in the underlying PDF (common in academic papers).
+3. 分隔的粗体标题：``**1** **Introduction**``、``**3.2** **Attention**``。
+   当底层 PDF 中的章节编号和标题文本属于独立的文本跨度时（在学术论文中很常见），pymupdf4llm 会输出这种格式。
 
-    Args:
-        md_path: Path to the .md file.
+参数：
+    md_path: .md 文件的路径。
 
-    Returns:
-        List of dicts with keys: title (str), line (int, 1-based).
-        When the outline is truncated at MAX_OUTLINE_ENTRIES, a sentinel entry
-        ``{"truncated": True}`` is appended as the last element so callers can
-        render a "showing first N headings" hint without re-scanning the file.
-        Returns an empty list if the file cannot be read or has no headings.
-    """
+返回：
+    包含字典的列表，字典包含以下键：title (str), line (int, 行号从 1 开始计数)。
+    当大纲在 MAX_OUTLINE_ENTRIES（最大大纲条目数）处被截断时，会在列表末尾追加一个哨兵条目（sentinel entry） ``{"truncated": True}``，以便调用者可以渲染“显示前 N 个标题”的提示，而无需重新扫描文件。
+    如果文件无法读取或没有标题，则返回空列表。
+"""
     outline: list[dict] = []
     try:
         with md_path.open(encoding="utf-8") as f:

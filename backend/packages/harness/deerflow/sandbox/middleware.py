@@ -19,14 +19,14 @@ class SandboxMiddlewareState(AgentState):
 
 
 class SandboxMiddleware(AgentMiddleware[SandboxMiddlewareState]):
-    """Create a sandbox environment and assign it to an agent.
-
-    Lifecycle Management:
-    - With lazy_init=True (default): Sandbox is acquired on first tool call
-    - With lazy_init=False: Sandbox is acquired on first agent invocation (before_agent)
-    - Sandbox is reused across multiple turns within the same thread
-    - Sandbox is NOT released after each agent call to avoid wasteful recreation
-    - Cleanup happens at application shutdown via SandboxProvider.shutdown()
+    """
+    创建一个沙箱（Sandbox）环境并将其分配给智能体（Agent）。
+    生命周期管理：
+    当 lazy_init=True（默认值值）时：沙箱将在第一次调用工具（Tool Call）时被获取。
+    当 lazy_init=False 时：沙箱将在智能体第一次被调用时获取（在 before_agent 阶段）。
+    在同一线程（Thread）的多次轮次交互（Turns）中，沙箱会被重复使用。
+    在每次智能体调用结束后，沙箱不会被释放，以避免不必要的重复创建损耗。
+    清理工作会在应用程序关闭时，通过 SandboxProvider.shutdown() 统一执行。
     """
 
     state_schema = SandboxMiddlewareState

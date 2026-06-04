@@ -20,18 +20,17 @@ _OUTLINE_PREVIEW_LINES = 5
 
 
 def _extract_outline_for_file(file_path: Path) -> tuple[list[dict], list[str]]:
-    """Return the document outline and fallback preview for *file_path*.
+    """返回 *file_path* 的文档大纲和备用预览。
 
-    Looks for a sibling ``<stem>.md`` file produced by the upload conversion
-    pipeline.
+    查找由上传转换流水线（upload conversion pipeline）生成的同级 ``<stem>.md`` 文件。
 
-    Returns:
-        (outline, preview) where:
-        - outline: list of ``{title, line}`` dicts (plus optional sentinel).
-          Empty when no headings are found or no .md exists.
-        - preview: first few non-empty lines of the .md, used as a content
-          anchor when outline is empty so the agent has some context.
-          Empty when outline is non-empty (no fallback needed).
+    返回：
+        (outline, preview) 其中包含：
+        - outline：由 ``{title, line}`` 字典组成的列表（加上可选的哨兵标记）。
+          当未找到任何标题或 .md 文件不存在时为空。
+        - preview：.md 文件的前几行非空内容，当大纲为空时用作内容锚点，
+          以便为智能体（agent）提供一些上下文。
+          当大纲不为空时，此项为空（不需要备用预览）。
     """
     md_path = file_path.with_suffix(".md")
     if not md_path.is_file():
@@ -186,22 +185,32 @@ class UploadsMiddleware(AgentMiddleware[UploadsMiddlewareState]):
 
     @override
     def before_agent(self, state: UploadsMiddlewareState, runtime: Runtime) -> dict | None:
-        """Inject uploaded files information before agent execution.
+        """在智能体执行之前注入已上传的文件信息。
 
-        New files come from the current message's additional_kwargs.files.
-        Historical files are scanned from the thread's uploads directory,
-        excluding the new ones.
+        新文件来自当前消息的 additional_kwargs.files。
+        历史文件通过扫描会话（thread）的 uploads 目录获取，且不包含新文件。
 
-        Prepends <uploaded_files> context to the last human message content.
-        The original additional_kwargs (including files metadata) is preserved
-        on the updated message so the frontend can read it from the stream.
+        将 <uploaded_files> 上下文前置到最后一条人类消息的内容中。
+        更新后的消息会保留原始的 additional_kwargs（包含文件元数据），以便前端能从数据流（stream）中读取。
 
-        Args:
-            state: Current agent state.
-            runtime: Runtime context containing thread_id.
+        -----------------------------------------------
+        DeerFlow 上传接口（gateway/routers/uploads.py）会自动调 markitdown
+        把 PDF/PPT/Excel/Word 转成同名 .md 文件
 
-        Returns:
-            State updates including uploaded files list.
+        主要是解析md文档（历史已上传+最新上传的）,提取大纲和预览信息，组装到humanMessage的content里，
+        供模型使用。这样模型就能知道有哪些文件可用，可以readFile ,listFile;
+        key : _create_files_message()
+
+        第 1 条消息上传了 report.pdf → 第 2 条消息只问"总结一下" →
+        第 2 条 message 的 additional_kwargs.files 为空
+        但 agent 应该仍能看到 report.pdf 在 uploads/ 里 → 必须加载历史文件
+        -----------------------------------------------
+        参数：
+            state: 当前智能体状态。
+            runtime: 包含 thread_id 的运行时上下文。
+
+        返回：
+            状态更新内容，包含已上传的文件列表。
         """
         messages = list(state.get("messages", []))
         if not messages:

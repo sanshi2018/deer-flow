@@ -668,7 +668,7 @@ print(f"       filtered tools: {[t.name for t in filtered]}")
 
 ---
 
-## 🎤 面试视角
+## 🎤 进阶视野
 
 ### 业务型大厂卷
 

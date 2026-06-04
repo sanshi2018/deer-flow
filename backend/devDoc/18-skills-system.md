@@ -747,7 +747,7 @@ print(f"    filtered: {[t.name for t in filter_tools_by_skill_allowed_tools(tool
 
 ---
 
-## 🎤 面试视角
+## 🎤 进阶视野
 
 ### 业务型大厂卷
 

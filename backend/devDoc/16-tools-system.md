@@ -718,7 +718,7 @@ print(f"  最终 LLM 看到的工具名 = {my_tool.name!r}(取 tool.name,issue #
 
 ---
 
-## 🎤 面试视角
+## 🎤 进阶视野
 
 ### 业务型大厂卷
 

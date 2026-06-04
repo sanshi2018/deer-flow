@@ -796,7 +796,7 @@ print(f"  是已知 command? {msg_cmd.text in KNOWN_CHANNEL_COMMANDS}")
 
 ---
 
-## 🎤 面试视角
+## 🎤 进阶视野
 
 ### 业务型大厂卷
 

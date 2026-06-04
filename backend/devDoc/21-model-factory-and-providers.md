@@ -689,7 +689,7 @@ print(f"  ✅ reasoning_effort='medium' 由 when_thinking_enabled 保留")
 
 ---
 
-## 🎤 面试视角
+## 🎤 进阶视野
 
 ### 业务型大厂卷
 

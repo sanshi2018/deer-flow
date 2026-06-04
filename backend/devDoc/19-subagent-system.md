@@ -717,7 +717,7 @@ print(f"  disabled 写入后 cache 大小: {len(_subagent_usage_cache)}  (期望
 
 ---
 
-## 🎤 面试视角
+## 🎤 进阶视野
 
 ### 业务型大厂卷
 
