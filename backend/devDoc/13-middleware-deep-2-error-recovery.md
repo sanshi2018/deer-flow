@@ -143,7 +143,8 @@ LLM 对话历史的"合法格式"约束（OpenAI / Anthropic 都强校验）：
 > Note: Uses wrap_model_call instead of before_model to ensure patches are inserted
 > at the correct positions (immediately after each dangling AIMessage), not appended
 > to the end of the message list as before_model + add_messages reducer would do.
-
+>
+> 使用的是 wrap_model_call 而不是 before_model，以确保补丁被插入到正确的位置（紧跟在每个悬空的 AIMessage 之后），而不是像 before_model + add_messages 还原器（reducer）那样被追加到消息列表的末尾。
 **关键差异**：
 
 | 钩子 | 修改的是什么 | 顺序行为 |

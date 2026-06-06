@@ -36,14 +36,13 @@ class DanglingToolCallMiddleware(AgentMiddleware[AgentState]):
 
     @staticmethod
     def _message_tool_calls(msg) -> list[dict]:
-        """Return normalized tool calls from structured fields or raw provider payloads.
+        """从结构化字段或原生的提供商负载（payloads）中返回规范化后的工具调用。
 
-        LangChain stores malformed provider function calls in ``invalid_tool_calls``.
-        They do not execute, but provider adapters may still serialize enough of
-        the call id/name back into the next request that strict OpenAI-compatible
-        validators expect a matching ToolMessage. Treat them as dangling calls so
-        the next model request stays well-formed and the model sees a recoverable
-        tool error instead of another provider 400.
+        LangChain 会将格式错误的提供商函数调用存储在 invalid_tool_calls 中。
+        虽然它们不会被执行，但提供商适配器可能仍会将足够多的调用 ID 或名称序列化回
+        下一次请求中，而严格兼容 OpenAI 的验证器通常会期望有一个相匹配的 ToolMessage。
+        请将它们视为“悬空调用（dangling calls）”，以便下一次模型请求能够保持正确的格式，
+        并让模型看到一个可恢复的工具错误，而不是再次触发提供商的 400 错误。
         """
         normalized: list[dict] = []
 
@@ -104,16 +103,19 @@ class DanglingToolCallMiddleware(AgentMiddleware[AgentState]):
         return "[Tool call was interrupted and did not return a result.]"
 
     def _build_patched_messages(self, messages: list) -> list | None:
-        """Return messages with tool results grouped after their tool-call AIMessage.
-
-        This normalizes model-bound causal order before provider serialization while
-        preserving already-valid transcripts unchanged.
         """
+        一个AIMsg 紧跟着他的ToolMsg
+        返回将工具执行结果（tool results）紧跟在其对应工具调用（tool-call）AIMessage 之后进行分组的消息列表。
+
+        此操作在供应商序列化（provider serialization）之前【供应商序列化。指把消息列表转换成特定大模型厂商（如 OpenAI、Anthropic）API 所要求的 JSON 格式的过程】
+        规范化了模型绑定的因果顺序，同时保持原本就已经有效的对话记录（transcripts）不发生改变。
+        """
+        # 当前消息列表的toolMsg，id 2 Msg
         tool_messages_by_id: dict[str, ToolMessage] = {}
         for msg in messages:
             if isinstance(msg, ToolMessage):
                 tool_messages_by_id.setdefault(msg.tool_call_id, msg)
-
+        # ai消息需要调用的tool call ids
         tool_call_ids: set[str] = set()
         for msg in messages:
             if getattr(msg, "type", None) != "ai":
@@ -126,14 +128,18 @@ class DanglingToolCallMiddleware(AgentMiddleware[AgentState]):
         patched: list = []
         consumed_tool_msg_ids: set[str] = set()
         patch_count = 0
+        # 这里达到：一个AIMsg 紧跟着他的ToolMsg
         for msg in messages:
+            # 是工具消息 && 工具消息是 ai指定的toolCall
+            # 防止 ToolMessage 被重复插入。
             if isinstance(msg, ToolMessage) and msg.tool_call_id in tool_call_ids:
                 continue
-
+            # 剩下的都是 ai msg or 多余的tool call
             patched.append(msg)
             if getattr(msg, "type", None) != "ai":
                 continue
 
+            # 只处理AI msg
             for tc in self._message_tool_calls(msg):
                 tc_id = tc.get("id")
                 if not tc_id or tc_id in consumed_tool_msg_ids:

@@ -41,11 +41,10 @@ _DEFAULT_TOOL_FREQ_HARD_LIMIT = 50  # force-stop after 50 calls to the same tool
 
 
 def _normalize_tool_call_args(raw_args: object) -> tuple[dict, str | None]:
-    """Normalize tool call args to a dict plus an optional fallback key.
+    """将工具调用的参数（args）规范化为一个字典以及一个可选的备用键（fallback key）。
 
-    Some providers serialize ``args`` as a JSON string instead of a dict.
-    We defensively parse those cases so loop detection does not crash while
-    still preserving a stable fallback key for non-dict payloads.
+    某些服务商会将 args 序列化为 JSON 字符串，而不是字典。
+    我们采用防御性解析来处理这些情况，以确保循环检测（loop detection）不会崩溃，同时为非字典类型的负载（payloads）保留一个稳定的备用键。
     """
     if isinstance(raw_args, dict):
         return raw_args, None
@@ -90,9 +89,10 @@ def _stable_tool_key(name: str, args: dict, fallback_key: str | None) -> str:
         bucket_end = (bucket_end - 1) // bucket_size
         return f"{path}:{bucket_start}-{bucket_end}"
 
-    # write_file / str_replace are content-sensitive: same path may be updated
-    # with different payloads during iteration. Using only salient fields (path)
-    # can collapse distinct calls, so we hash full args to reduce false positives.
+    # write_file / str_replace 具有内容敏感性：
+    # 在迭代过程中，相同的路径可能会被更新为不同的负载（payload）。
+    # 如果仅使用显著字段（如 path），可能会将截然不同的调用合并（坍缩），
+    # 因此我们对完整的参数（args）进行哈希处理，以减少误报。
     if name in {"write_file", "str_replace"}:
         if fallback_key is not None:
             return fallback_key
@@ -110,10 +110,9 @@ def _stable_tool_key(name: str, args: dict, fallback_key: str | None) -> str:
 
 
 def _hash_tool_calls(tool_calls: list[dict]) -> str:
-    """Deterministic hash of a set of tool calls (name + stable key).
+    """一组工具调用的确定性哈希（名称 + 稳定键）。
 
-    This is intended to be order-independent: the same multiset of tool calls
-    should always produce the same hash, regardless of their input order.
+    该哈希旨在实现“顺序无关性”：无论输入的顺序如何，同一组多重集（multiset）的工具调用都应始终产生相同的哈希值。
     """
     # Normalize each tool call to a stable (name, key) structure.
     normalized: list[str] = []
