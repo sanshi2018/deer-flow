@@ -130,14 +130,12 @@ class DynamicContextMiddleware(AgentMiddleware):
 
     @staticmethod
     def _make_reminder_and_user_messages(original: HumanMessage, reminder_content: str) -> tuple[HumanMessage, HumanMessage]:
-        """Return (reminder_msg, user_msg) using the ID-swap technique.
+        """使用 ID 替换（ID-swap）技术返回 (reminder_msg, user_msg)。
 
-        reminder_msg takes the original message's ID so that add_messages replaces it
-        in-place (preserving position).  user_msg carries the original content with a
-        derived ``{id}__user`` ID and is appended immediately after by add_messages.
+        reminder_msg 会采用原始消息的 ID，以便 add_messages 能够就地替换（in-place）它（从而保留原始位置）。
+        user_msg 则承载原始内容，并带有一个派生的 {id}__user ID，随后由 add_messages 紧接着追加到后面。
 
-        If the original message has no ID a stable UUID is generated so the derived
-        ``{id}__user`` ID never collapses to the ambiguous ``None__user`` string.
+        如果原始消息没有 ID，系统会生成一个稳定的 UUID，以此确保派生的 {id}__user ID 永远不会退化为含糊不清的 "None__user" 字符串。
         """
         stable_id = original.id or str(uuid.uuid4())
         reminder_msg = HumanMessage(
