@@ -187,16 +187,19 @@ class DeerFlowSummarizationMiddleware(SummarizationMiddleware):
         messages_to_summarize: list[AnyMessage],
         preserved_messages: list[AnyMessage],
     ) -> tuple[list[AnyMessage], list[AnyMessage]]:
-        """Keep hidden dynamic-context reminders out of summary compression.
+        """
+        切勿将隐藏的动态上下文提示词（dynamic-context reminders）纳入摘要压缩。
 
-        These reminders carry the current date and optional memory. If summarization
-        removes them, DynamicContextMiddleware can mistake the summary HumanMessage
-        for the first user message and inject the reminder in the wrong place.
+        这些提示词包含了当前日期和可选的记忆内容。
+        如果在生成摘要时将其移除，DynamicContextMiddleware 能会误把摘要中的 HumanMessage（用户消息）
+        当成第一条用户消息，从而在错误的位置插入提示词。
         """
         reminders = [msg for msg in messages_to_summarize if is_dynamic_context_reminder(msg)]
+        # 没有动态上下文，可以将全量msg压缩
         if not reminders:
             return messages_to_summarize, preserved_messages
-
+        # 有动态上下文，保留在 preserved_messages 中
+        # 非动态的直接压缩
         remaining = [msg for msg in messages_to_summarize if not is_dynamic_context_reminder(msg)]
         return remaining, reminders + preserved_messages
 

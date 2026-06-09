@@ -17,17 +17,17 @@ class ViewImageMiddlewareState(ThreadState):
 
 
 class ViewImageMiddleware(AgentMiddleware[ViewImageMiddlewareState]):
-    """Injects image details as a human message before LLM calls when view_image tools have completed.
-
-    This middleware:
-    1. Runs before each LLM call
-    2. Checks if the last assistant message contains view_image tool calls
-    3. Verifies all tool calls in that message have been completed (have corresponding ToolMessages)
-    4. If conditions are met, creates a human message with all viewed image details (including base64 data)
-    5. Adds the message to state so the LLM can see and analyze the images
-
-    This enables the LLM to automatically receive and analyze images that were loaded via view_image tool,
-    without requiring explicit user prompts to describe the images.
+    """
+    在 view_image 工具执行完成后，将图片详情作为人类消息（human message）注入到大语言模型（LLM）调用之前。
+    
+    该中间件的作用：
+        在每次调用 LLM 之前运行。
+        检查最后一条助手消息（assistant message）是否包含 view_image 工具调用。
+        验证该消息中的所有工具调用是否已完成（即具有对应的 ToolMessages）。
+        如果满足上述条件，则创建一条包含所有已查看图片详情（包括 base64 数据）的人类消息。
+        将该消息添加到状态（state）中，以便 LLM 能够看到并分析这些图片。
+    
+    这使得 LLM 能够自动接收并分析通过 view_image 工具加载的图片，而不需要用户显式发送提示词来描述这些图片。
     """
 
     state_schema = ViewImageMiddlewareState

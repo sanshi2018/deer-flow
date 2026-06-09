@@ -221,7 +221,7 @@ def _last_injected_date(messages: list) -> str | None:
 
 ### Part 2 · `SummarizationMiddleware` —— Skill rescue 为什么是必要的
 
-#### LangChain 官方 SummarizationMiddleware 的标准行为
+#### LangChain 官方 [SummarizationMiddleware](https://gemini.google.com/gem/823252f8dc95/3d035a13463d45d1) 的标准行为
 
 LangChain 自带的 SummarizationMiddleware：
 - 触发：messages 数 / tokens / fraction 超阈值
