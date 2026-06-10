@@ -17,8 +17,8 @@ async def main():
     # 2. 跑一轮带流式的对话,thread_id 是 Harness "工位" 的标识
     print("\n=== Chat 流式输出 ===")
     for event in client.stream(
-            "帮我创建一个叫游戏测试的 agent，专门测试2d游戏的各个功能模块，模拟真人测试，无需关注底层引擎",
-            thread_id="demo-thread-002",
+            "使用bash 命令列出/mnt/user-data 里的内容",
+            thread_id="demo-thread-001",
     ):
         # if event.type == "values":
         #     # print("STATE keys:", list(event.data.keys()))
