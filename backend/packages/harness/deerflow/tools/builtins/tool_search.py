@@ -1,12 +1,13 @@
-"""Tool search — deferred tool discovery at runtime.
+"""工具搜索 — 运行时延迟工具发现。
 
-Contains:
-- DeferredToolRegistry: stores deferred tools and handles regex search
-- tool_search: the LangChain tool the agent calls to discover deferred tools
+包含：
 
-The agent sees deferred tool names in <available-deferred-tools> but cannot
-call them until it fetches their full schema via the tool_search tool.
-Source-agnostic: no mention of MCP or tool origin.
+DeferredToolRegistry：存储延迟工具并处理正则搜索
+
+tool_search：智能体（Agent）调用以发现延迟工具的 LangChain 工具
+
+智能体可以在 <available-deferred-tools> 中看到延迟工具的名称，但在通过 tool_search 工具获取其完整 Schema（架构规范）之前，无法对其进行调用。
+源码无关：不提及 MCP（模型上下文协议）或工具来源。
 """
 
 import contextvars
@@ -52,11 +53,12 @@ class DeferredToolRegistry:
         )
 
     def promote(self, names: set[str]) -> None:
-        """Remove tools from the deferred registry so they pass through the filter.
+        """从延迟注册表中移除工具，以便它们能够通过过滤器。
 
-        Called after tool_search returns a tool's schema — the LLM now knows
-        the full definition, so the DeferredToolFilterMiddleware should stop
-        stripping it from bind_tools on subsequent calls.
+        在 tool_search 返回工具的 Schema（架构规范）之后调用 ——
+        此时大语言模型（LLM）已经掌握了该工具的完整定义，
+        因此 DeferredToolFilterMiddleware 在后续调用中应当
+        停止从 bind_tools 中将其过滤掉。
         """
         if not names:
             return
@@ -67,15 +69,18 @@ class DeferredToolRegistry:
             logger.debug(f"Promoted {promoted} tool(s) from deferred to active: {names}")
 
     def search(self, query: str) -> list[BaseTool]:
-        """Search deferred tools by regex pattern against name + description.
+        """通过正则表达式模式对名称（name）和描述（description）进行匹配，以搜索延迟工具。
 
-        Supports three query forms (aligned with Claude Code):
-          - "select:name1,name2" — exact name match
-          - "+keyword rest" — name must contain keyword, rank by rest
-          - "keyword query" — regex match against name + description
+        支持三种查询形式（与 Claude Code 保持一致）：
 
-        Returns:
-            List of matched BaseTool objects (up to MAX_RESULTS).
+        "select:name1,name2" — 精确名称匹配
+
+        "+keyword rest" — 名称必须包含关键字（keyword），并根据其余部分（rest）进行排序
+
+        "keyword query" — 对名称和描述进行正则表达式匹配
+
+        返回：
+        匹配到的 BaseTool 对象列表（最多不超过 MAX_RESULTS 个）。
         """
         if query.startswith("select:"):
             names = {n.strip() for n in query[7:].split(",")}
@@ -133,14 +138,13 @@ def _regex_score(pattern: str, entry: DeferredToolEntry) -> int:
     return len(regex.findall(f"{entry.name} {entry.description}"))
 
 
-# ── Per-request registry (ContextVar) ──
-#
-# Using a ContextVar instead of a module-level global prevents concurrent
-# requests from clobbering each other's registry.  In asyncio-based LangGraph
-# each graph run executes in its own async context, so each request gets an
-# independent registry value.  For synchronous tools run via
-# loop.run_in_executor, Python copies the current context to the worker thread,
-# so the ContextVar value is correctly inherited there too.
+# ── 每个请求独立的注册表 (ContextVar) ──
+# 使用 ContextVar 代替模块级别的全局变量，可以防止并发请求互相覆盖彼此的注册表。
+# 在基于 asyncio 的 LangGraph 中，每次图运行（graph run）都会在各自的异步上下文中执行，
+# 因此每个请求都会获得一个独立的注册表值。
+# 对于通过 loop.run_in_executor 运行的同步工具，Python 会将当前上下文复制到工作线程中，
+# 所以 ContextVar 的值在线程中也能被正确继承。
+# https://gemini.google.com/gem/823252f8dc95/0a0b0e225eb82d93
 
 _registry_var: contextvars.ContextVar[DeferredToolRegistry | None] = contextvars.ContextVar("deferred_tool_registry", default=None)
 

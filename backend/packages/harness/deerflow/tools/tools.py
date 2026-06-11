@@ -72,10 +72,10 @@ def get_available_tools(
 
     loaded_tools_raw = [(cfg, resolve_variable(cfg.use, BaseTool)) for cfg in tool_configs]
 
-    # Warn when the config ``name`` field and the tool object's ``.name``
-    # attribute diverge — this mismatch is the root cause of issue #1803 where
-    # the LLM receives one name in its tool schema but the runtime router
-    # recognises a different name, producing "not a valid tool" errors.
+    # 当配置中的 name 字段与工具对象的 .name 属性不一致时发出警告 ——
+    # 这种不匹配是导致 Issue #1803 的根本原因。在该问题中，LLM 在其工具here
+    # schema（架构）中接收到一个名称，但运行时路由（runtime router）识别的
+    # 却是另一个名称，从而导致产生“不是有效工具（not a valid tool）”的错误。
     for cfg, loaded in loaded_tools_raw:
         if cfg.name != loaded.name:
             logger.warning(
