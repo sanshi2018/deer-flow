@@ -16,12 +16,12 @@ _SKILL_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
 class SkillStorage(ABC):
-    """Abstract base for skill storage backends.
+    """技能存储后端的抽象基类。
 
-    Subclasses implement a small set of storage-medium-specific atomic
-    operations; this base class provides final template-method flows
-    (load_skills, history serialisation, path helpers, validation) that
-    compose them with protocol-level helpers.
+    子类负责实现一组针对特定存储介质的、少量的原子操作；
+    而此基类则提供最终的模板方法流（如 load_skills、
+    历史记录序列化、路径辅助工具、校验等），
+    以此将这些原子操作与协议层面的辅助工具组合起来。
     """
 
     def __init__(self, container_path: str = "/mnt/skills") -> None:

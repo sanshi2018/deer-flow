@@ -13,17 +13,15 @@ _default_skill_storage_config: object | None = None  # AppConfig identity the si
 
 
 def get_or_new_skill_storage(**kwargs) -> SkillStorage:
-    """Return a ``SkillStorage`` instance — either a new one or the process singleton.
+    """
+    返回一个 SkillStorage 实例 —— 可以是一个新实例，也可以是进程单例（Singleton）。
 
-    **New instance** is created (never cached) when:
-    - ``skills_path`` is provided — uses it as the ``host_path`` override (class still resolved via config).
-    - ``app_config`` is provided — constructs a storage from ``app_config.skills``
-      so that per-request config (e.g. Gateway ``Depends(get_config)``) is respected
-      without polluting the process-level singleton.
-
-    **Singleton** is returned (created on first call, then reused) when neither
-    ``skills_path`` nor ``app_config`` is given — uses ``get_app_config()`` to
-    resolve the active configuration.
+    在以下情况下会创建新实例（且绝不缓存）：
+    提供了 skills_path —— 将其用作 host_path 的重写项（类仍通过配置进行解析）。
+    提供了 app_config —— 基于 app_config.skills 构建存储实例，以便在不污染进程级单例的情况下，
+    使每次请求的配置（例如 Gateway 的 Depends(get_config)）生效。
+    在既没有提供 skills_path 也没有提供 app_config 时，将返回单例（在首次调用时创建，后续复用）
+     —— 此时将使用 get_app_config() 来解析当前生效的配置。
     """
     global _default_skill_storage, _default_skill_storage_config
 

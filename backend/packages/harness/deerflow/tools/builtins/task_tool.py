@@ -166,6 +166,32 @@ def _merge_skill_allowlists(parent: list[str] | None, child: list[str] | None) -
     return [skill for skill in child if skill in parent_set]
 
 
+
+# 将任务委派给在独立上下文中运行的专用子智能体（subagent）。
+# 子智能体可以帮助您：
+# 通过将探索与执行过程相分离来保留上下文
+# 自主处理复杂的多步任务
+# 在隔离的上下文中执行命令或操作
+# 内置的子智能体类型：
+# general-purpose（通用型）：功能强大的智能体，适用于兼具探索和行动的复杂多步任务。
+# 当任务需要复杂的推理、包含多个相互依赖的步骤，或能从独立的上下文中受益时使用。
+# bash：专门用于运行 Bash 命令的执行专家。
+# 仅在明确允许使用宿主机 Bash，或使用诸如 AioSandboxProvider 这类隔离的 Shell 沙盒环境时可用。
+# 可以在 config.yaml 文件的 subagents.custom_agents 下定义额外的自定义子智能体类型。
+# 每种自定义类型都可以拥有独立的系统提示词（system prompt）、工具、技能、模型和超时配置。
+# 如果提供了未知的 subagent_type，错误信息将会列出所有可用的类型。
+# 何时使用此工具：
+# 需要多个步骤或工具的复杂任务
+# 会产生大量冗长输出的任务
+# 希望将上下文与主对话隔离时
+# 并行的研究或探索任务
+# 何时不应使用此工具：
+# 简单的单步操作（请直接使用工具）
+# 需要用户交互或进一步澄清说明的任务
+# 参数 (Args)：
+# description: 用于日志记录/显示的简短任务描述（3-5 个词）。务必将此作为第一个参数提供。
+# prompt: 传达给子智能体的任务说明。请具体且清晰地说明需要完成的工作。务必将此作为第二个参数提供。
+# subagent_type: 要使用的子智能体类型。务必将此作为第三个参数提供。
 @tool("task", parse_docstring=True)
 async def task_tool(
     runtime: Runtime,
@@ -229,6 +255,8 @@ async def task_tool(
     # Skills are loaded by SubagentExecutor per-session (aligned with Codex's pattern:
     # each subagent loads its own skills based on config, injected as conversation items).
     # No longer appended to system_prompt here.
+    # 技能由 SubagentExecutor 按会话加载（与 Codex 的模式一致：每个子代理根据配置加载自己的技能，并作为会话项注入）。
+    # 不再在此处附加到 system_prompt。
 
     # Extract parent context from runtime
     sandbox_state = None
@@ -296,6 +324,7 @@ async def task_tool(
 
     # Start background execution (always async to prevent blocking)
     # Use tool_call_id as task_id for better traceability
+    # Key 把task委托给异步线程池去执行; 直接生成一个taskId
     task_id = executor.execute_async(prompt, task_id=tool_call_id)
 
     # Poll for task completion in backend (removes need for LLM to poll)
@@ -310,7 +339,7 @@ async def task_tool(
     writer = get_stream_writer()
     # Send Task Started message'
     writer({"type": "task_started", "task_id": task_id, "description": description})
-
+    # 轮询拿到执行结果
     try:
         while True:
             result = get_background_task_result(task_id)
@@ -333,6 +362,7 @@ async def task_tool(
                 # Send task_running event for each new message
                 for i in range(last_message_count, current_message_count):
                     message = ai_messages[i]
+                    # 推送SEE事件
                     writer(
                         {
                             "type": "task_running",
@@ -353,6 +383,7 @@ async def task_tool(
                 writer({"type": "task_completed", "task_id": task_id, "result": result.result, "usage": usage})
                 logger.info(f"[trace={trace_id}] Task {task_id} completed after {poll_count} polls")
                 cleanup_background_task(task_id)
+                # 把子agent的结果,作为工具结果返回出去
                 return f"Task Succeeded. Result: {result.result}"
             elif result.status == SubagentStatus.FAILED:
                 _cache_subagent_usage(tool_call_id, usage, enabled=cache_token_usage)

@@ -48,32 +48,32 @@ sequenceDiagram
     participant LLM as Lead LLM
     participant Tool as task() tool
     participant Limit as SubagentLimitMiddleware
-    participant Sched as _scheduler_pool (3 workers)
+    participant Sched as _scheduler_pool
     participant Exec as SubagentExecutor
-    participant Loop as isolated event loop
+    participant EvtLoop as isolated event loop
     participant Sub as Subagent LLM
     participant TC as SubagentTokenCollector
     participant Cache as _subagent_usage_cache
     participant TUM as TokenUsageMiddleware
 
-    LLM->>Tool: tool_call task(subagent_type='general-purpose', task='...')<br/>(可能同一 AIMessage 多个 task)
+    LLM->>Tool: tool_call task (可能同一 AIMessage 多个 task)
     Tool->>Limit: after_model 检查并发上限
     Limit-->>Tool: 截断超 3 个的 task 调用
 
     Tool->>Exec: SubagentExecutor(config, parent_model, parent_state)
-    Exec->>Sched: execute_async(task) → task_id
+    Exec->>Sched: execute_async(task) 返回 task_id
     Tool-->>LLM: 立即返回 task_id (异步)
 
     par 后台执行
-        Sched->>Loop: _submit_to_isolated_loop_in_context(_aexecute)
-        Loop->>Exec: _aexecute(task)
-        Exec->>Sub: 创建独立 agent + 喂初始 state
-        Sub->>TC: 每次 LLM 调用 → on_llm_end
+        Sched->>EvtLoop: _submit_to_isolated_loop_in_context(_aexecute)
+        EvtLoop->>Exec: _aexecute(task)
+        Exec->>Sub: 创建独立 agent 并喂初始 state
+        Sub->>TC: 每次 LLM 调用触发 on_llm_end
         TC->>TC: 记录 usage_metadata (按 run_id 去重)
         Sub-->>Exec: 最终结果
-        Exec-->>Sched: SubagentResult(status=COMPLETED, token_usage_records=...)
+        Exec-->>Sched: SubagentResult(status=COMPLETED, token_usage_records)
     and 前台轮询
-        Tool->>Tool: _await_subagent_terminal: while not terminal:<br/>  sleep(5); get_background_task_result(task_id)
+        Tool->>Tool: _await_subagent_terminal 等待后台结果
     end
 
     Tool->>Cache: _cache_subagent_usage(tool_call_id, usage)
