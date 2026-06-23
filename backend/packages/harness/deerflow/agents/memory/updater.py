@@ -191,16 +191,15 @@ def update_memory_fact(
 
 
 def _extract_text(content: Any) -> str:
-    """Extract plain text from LLM response content (str or list of content blocks).
+    """从 LLM 响应内容（字符串或内容块列表）中提取纯文本。
 
-    Modern LLMs may return structured content as a list of blocks instead of a
-    plain string, e.g. [{"type": "text", "text": "..."}]. Using str() on such
-    content produces Python repr instead of the actual text, breaking JSON
-    parsing downstream.
+    现代大语言模型 (LLM) 返回的可能是作为块列表的结构化内容，
+    而不是纯字符串，例如 [{"type": "text", "text": "..."}]。
+    对此类内容直接使用 str() 会生成 Python 的 repr（内部字符串表示）
+    而非实际文本，从而破坏下游的 JSON 解析。
 
-    String chunks are concatenated without separators to avoid corrupting
-    chunked JSON/text payloads. Dict-based text blocks are treated as full text
-    blocks and joined with newlines for readability.
+    字符串块在拼接时不使用分隔符，以避免破坏分块的 JSON/文本有效负载。
+    基于字典的文本块则被视为完整的文本块，并使用换行符进行拼接以提高可读性。
     """
     if isinstance(content, str):
         return content
@@ -402,13 +401,11 @@ class MemoryUpdater:
         reinforcement_detected: bool = False,
         user_id: str | None = None,
     ) -> bool:
-        """Pure-sync memory update using ``model.invoke()``.
+        """使用 ``model.invoke()`` 进行纯同步的记忆更新。
 
-        Uses the *sync* LLM call path so no event loop is created.  This
-        guarantees that the langchain provider's globally cached async
-        httpx ``AsyncClient`` / connection pool (the one shared with the
-        lead agent) is never touched — no cross-loop connection reuse is
-        possible.
+        使用 *同步* 的 LLM 调用路径，因此不会创建任何事件循环。这保证了
+        langchain 提供者全局缓存的异步 httpx ``AsyncClient`` / 连接池（即
+        与主代理共享的那个）永远不会被触及——从而不可能发生跨循环的连接重用。
         """
         try:
             prepared = self._prepare_update_prompt(
@@ -447,27 +444,23 @@ class MemoryUpdater:
         reinforcement_detected: bool = False,
         user_id: str | None = None,
     ) -> bool:
-        """Synchronously update memory using the sync LLM path.
+        """使用同步 LLM 路径同步更新记忆。
 
-        Uses ``model.invoke()`` (sync HTTP) which operates on a completely
-        separate connection pool from the async ``AsyncClient`` shared by
-        the lead agent.  This eliminates the cross-loop connection-reuse
-        bug described in issue #2615.
+        使用 ``model.invoke()``（同步 HTTP），它在与主Agent（lead agent）共享的异步
+        ``AsyncClient`` 完全独立的连接池上运行。这消除了在 issue #2615 中描述的跨循环连接重用（cross-loop connection-reuse）错误。
 
-        When called from within a running event loop (e.g. from a LangGraph
-        node), the blocking sync call is offloaded to a thread pool so the
-        caller's loop is not blocked.
+        当从运行中的事件循环内部（例如从 LangGraph 节点）调用时，阻塞的同步调用会被分配（offload）到线程池中执行，因此调用者的事件循环不会被阻塞。
 
-        Args:
-            messages: List of conversation messages.
-            thread_id: Optional thread ID for tracking source.
-            agent_name: If provided, updates per-agent memory. If None, updates global memory.
-            correction_detected: Whether recent turns include an explicit correction signal.
-            reinforcement_detected: Whether recent turns include a positive reinforcement signal.
-            user_id: If provided, scopes memory to a specific user.
+        参数：
+            messages: 对话消息列表。
+            thread_id: 用于跟踪来源的可选线程 ID。
+            agent_name: 如果提供此参数，则更新特定Agent的专属记忆。如果为 None，则更新全局记忆。
+            correction_detected: 最近的对话轮次中是否包含明确的纠正信号。
+            reinforcement_detected: 最近的对话轮次中是否包含正向强化信号。
+            user_id: 如果提供此参数，则将记忆的作用域限定为特定用户。
 
-        Returns:
-            True if update was successful, False otherwise.
+        返回值：
+            如果更新成功则返回 True，否则返回 False。
         """
         try:
             loop = asyncio.get_running_loop()

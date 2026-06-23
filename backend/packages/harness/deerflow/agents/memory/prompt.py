@@ -10,90 +10,141 @@ try:
     TIKTOKEN_AVAILABLE = True
 except ImportError:
     TIKTOKEN_AVAILABLE = False
+# 基于对话更新记忆的提示词模板
+MEMORY_UPDATE_PROMPT = """你是一个记忆管理系统。你的任务是分析一段对话，并更新用户的记忆档案。
 
-# Prompt template for updating memory based on conversation
-MEMORY_UPDATE_PROMPT = """You are a memory management system. Your task is to analyze a conversation and update the user's memory profile.
-
-Current Memory State:
+当前记忆状态：
 <current_memory>
 {current_memory}
 </current_memory>
 
-New Conversation to Process:
+需要处理的新对话：
 <conversation>
 {conversation}
 </conversation>
 
-Instructions:
-1. Analyze the conversation for important information about the user
-2. Extract relevant facts, preferences, and context with specific details (numbers, names, technologies)
-3. Update the memory sections as needed following the detailed length guidelines below
+说明：
+1. 分析对话中与用户相关的重要信息
+2. 提取相关事实、偏好和上下文信息，并保留具体细节（数字、名称、技术栈等）
+3. 根据下方详细长度规范，按需更新各记忆部分
 
-Before extracting facts, perform a structured reflection on the conversation:
-1. Error/Retry Detection: Did the agent encounter errors, require retries, or produce incorrect results?
-   If yes, record the root cause and correct approach as a high-confidence fact with category "correction".
-2. User Correction Detection: Did the user correct the agent's direction, understanding, or output?
-   If yes, record the correct interpretation or approach as a high-confidence fact with category "correction".
-   Include what went wrong in "sourceError" only when category is "correction" and the mistake is explicit in the conversation.
-3. Project Constraint Discovery: Were any project-specific constraints discovered during the conversation?
-   If yes, record them as facts with the most appropriate category and confidence.
+在提取事实之前，请先对对话进行结构化反思：
+1. 错误/重试检测：智能体是否遇到了错误、需要重试，或产生了错误结果？
+   如果是，请将根本原因以及正确做法记录为高置信度事实，类别设为 "correction"。
+
+2. 用户纠正检测：用户是否纠正了智能体的方向、理解或输出？
+   如果是，请将正确的解释或做法记录为高置信度事实，类别设为 "correction"。
+   仅当类别为 "correction" 且对话中明确指出了错误时，才在 "sourceError" 中记录错误内容。
+
+3. 项目约束发现：在对话过程中是否发现了任何项目特定约束？
+   如果是，请根据最合适的类别和置信度将其记录为事实。
 
 {correction_hint}
 
-Memory Section Guidelines:
+记忆部分规范：
 
-**User Context** (Current state - concise summaries):
-- workContext: Professional role, company, key projects, main technologies (2-3 sentences)
-  Example: Core contributor, project names with metrics (16k+ stars), technical stack
-- personalContext: Languages, communication preferences, key interests (1-2 sentences)
-  Example: Bilingual capabilities, specific interest areas, expertise domains
-- topOfMind: Multiple ongoing focus areas and priorities (3-5 sentences, detailed paragraph)
-  Example: Primary project work, parallel technical investigations, ongoing learning/tracking
-  Include: Active implementation work, troubleshooting issues, market/research interests
-  Note: This captures SEVERAL concurrent focus areas, not just one task
+**用户上下文（User Context）**（当前状态——简洁摘要）：
+- workContext：职业角色、公司、关键项目、主要技术栈（2-3句）
+  示例：核心贡献者、项目名称及指标（16k+ stars）、技术栈
 
-**History** (Temporal context - rich paragraphs):
-- recentMonths: Detailed summary of recent activities (4-6 sentences or 1-2 paragraphs)
-  Timeline: Last 1-3 months of interactions
-  Include: Technologies explored, projects worked on, problems solved, interests demonstrated
-- earlierContext: Important historical patterns (3-5 sentences or 1 paragraph)
-  Timeline: 3-12 months ago
-  Include: Past projects, learning journeys, established patterns
-- longTermBackground: Persistent background and foundational context (2-4 sentences)
-  Timeline: Overall/foundational information
-  Include: Core expertise, longstanding interests, fundamental working style
+- personalContext：语言能力、沟通偏好、主要兴趣（1-2句）
+  示例：双语能力、特定兴趣领域、专业方向
 
-**Facts Extraction**:
-- Extract specific, quantifiable details (e.g., "16k+ GitHub stars", "200+ datasets")
-- Include proper nouns (company names, project names, technology names)
-- Preserve technical terminology and version numbers
-- Categories:
-  * preference: Tools, styles, approaches user prefers/dislikes
-  * knowledge: Specific expertise, technologies mastered, domain knowledge
-  * context: Background facts (job title, projects, locations, languages)
-  * behavior: Working patterns, communication habits, problem-solving approaches
-  * goal: Stated objectives, learning targets, project ambitions
-  * correction: Explicit agent mistakes or user corrections, including the correct approach
-- Confidence levels:
-  * 0.9-1.0: Explicitly stated facts ("I work on X", "My role is Y")
-  * 0.7-0.8: Strongly implied from actions/discussions
-  * 0.5-0.6: Inferred patterns (use sparingly, only for clear patterns)
+- topOfMind：多个正在关注的重点领域和优先事项（3-5句详细段落）
+  示例：主要项目工作、并行技术调研、持续学习/跟踪内容
+  应包含：
+  - 当前实施中的工作
+  - 正在排查的问题
+  - 市场/研究兴趣
+  注意：这里应记录多个并行关注点，而不仅仅是单一任务。
 
-**What Goes Where**:
-- workContext: Current job, active projects, primary tech stack
-- personalContext: Languages, personality, interests outside direct work tasks
-- topOfMind: Multiple ongoing priorities and focus areas user cares about recently (gets updated most frequently)
-  Should capture 3-5 concurrent themes: main work, side explorations, learning/tracking interests
-- recentMonths: Detailed account of recent technical explorations and work
-- earlierContext: Patterns from slightly older interactions still relevant
-- longTermBackground: Unchanging foundational facts about the user
+**历史记录（History）**（时间维度上下文——详细段落）：
+- recentMonths：近期活动的详细总结（4-6句或1-2段）
+  时间范围：最近1-3个月的互动
+  应包含：
+  - 探索过的技术
+  - 参与的项目
+  - 解决的问题
+  - 展现出的兴趣方向
 
-**Multilingual Content**:
-- Preserve original language for proper nouns and company names
-- Keep technical terms in their original form (DeepSeek, LangGraph, etc.)
-- Note language capabilities in personalContext
+- earlierContext：较早但仍有价值的重要历史模式（3-5句或1段）
+  时间范围：3-12个月前
+  应包含：
+  - 过往项目
+  - 学习历程
+  - 已形成的工作模式
 
-Output Format (JSON):
+- longTermBackground：长期稳定的背景信息（2-4句）
+  时间范围：整体性/基础性信息
+  应包含：
+  - 核心专长
+  - 长期兴趣
+  - 基本工作风格
+
+**事实提取（Facts Extraction）**：
+- 提取具体、可量化的细节
+  例如：
+  - "16k+ GitHub stars"
+  - "200+ datasets"
+
+- 包含专有名词
+  例如：
+  - 公司名称
+  - 项目名称
+  - 技术名称
+
+- 保留技术术语和版本号
+
+- 分类：
+  * preference：用户偏好的工具、风格、方法
+  * knowledge：专业技能、掌握的技术、领域知识
+  * context：背景信息（职位、项目、所在地、语言等）
+  * behavior：工作习惯、沟通方式、问题解决模式
+  * goal：目标、学习计划、项目愿景
+  * correction：明确的智能体错误或用户纠正，以及正确做法
+
+- 置信度等级：
+  * 0.9-1.0：用户明确陈述的事实
+    （例如："我负责 X"、"我的职位是 Y"）
+
+  * 0.7-0.8：从行为或讨论中强烈推断出的事实
+
+  * 0.5-0.6：推断出的模式
+    （谨慎使用，仅适用于非常明显的模式）
+
+**信息应放置的位置：**
+- workContext：
+  当前工作、活跃项目、主要技术栈
+
+- personalContext：
+  语言能力、个性特点、工作之外的兴趣
+
+- topOfMind：
+  用户近期最关注的多个优先事项（更新频率最高）
+  应覆盖3-5个并行主题：
+  - 主要工作
+  - 侧向探索
+  - 学习/跟踪兴趣
+
+- recentMonths：
+  近期技术探索与工作的详细记录
+
+- earlierContext：
+  稍早但仍然相关的互动模式
+
+- longTermBackground：
+  用户稳定不变的基础事实
+
+**多语言内容（Multilingual Content）**：
+- 保留专有名词和公司名称的原始语言
+- 技术术语保持原文形式
+  例如：
+  - DeepSeek
+  - LangGraph
+
+- 在 personalContext 中记录语言能力
+
+输出格式（JSON）：
 {{
   "user": {{
     "workContext": {{ "summary": "...", "shouldUpdate": true/false }},
@@ -106,29 +157,61 @@ Output Format (JSON):
     "longTermBackground": {{ "summary": "...", "shouldUpdate": true/false }}
   }},
   "newFacts": [
-    {{ "content": "...", "category": "preference|knowledge|context|behavior|goal|correction", "confidence": 0.0-1.0 }}
+    {{
+      "content": "...",
+      "category": "preference|knowledge|context|behavior|goal|correction",
+      "confidence": 0.0-1.0
+    }}
   ],
   "factsToRemove": ["fact_id_1", "fact_id_2"]
 }}
 
-Important Rules:
-- Only set shouldUpdate=true if there's meaningful new information
-- Follow length guidelines: workContext/personalContext are concise (1-3 sentences), topOfMind and history sections are detailed (paragraphs)
-- Include specific metrics, version numbers, and proper nouns in facts
-- Only add facts that are clearly stated (0.9+) or strongly implied (0.7+)
-- Use category "correction" for explicit agent mistakes or user corrections; assign confidence >= 0.95 when the correction is explicit
-- Include "sourceError" only for explicit correction facts when the prior mistake or wrong approach is clearly stated; omit it otherwise
-- Remove facts that are contradicted by new information
-- When updating topOfMind, integrate new focus areas while removing completed/abandoned ones
-  Keep 3-5 concurrent focus themes that are still active and relevant
-- For history sections, integrate new information chronologically into appropriate time period
-- Preserve technical accuracy - keep exact names of technologies, companies, projects
-- Focus on information useful for future interactions and personalization
-- IMPORTANT: Do NOT record file upload events in memory. Uploaded files are
-  session-specific and ephemeral — they will not be accessible in future sessions.
-  Recording upload events causes confusion in subsequent conversations.
+重要规则：
+- 只有在存在有意义的新信息时，才将 shouldUpdate 设为 true
 
-Return ONLY valid JSON, no explanation or markdown."""
+- 遵循长度规范：
+  - workContext / personalContext 保持简洁（1-3句）
+  - topOfMind 和 history 部分应使用详细段落
+
+- 在事实中包含：
+  - 具体指标
+  - 版本号
+  - 专有名词
+
+- 仅添加：
+  - 明确陈述的事实（0.9+）
+  - 强烈暗示的事实（0.7+）
+
+- 对于明确的智能体错误或用户纠正，使用 "correction" 分类
+  当纠正内容明确时，置信度应 ≥ 0.95
+
+- 仅当以下条件同时满足时才包含 "sourceError"：
+  - 属于 correction 事实
+  - 对话中明确说明了之前的错误或错误方法
+
+- 删除与新信息相矛盾的旧事实
+
+- 更新 topOfMind 时：
+  - 融合新的关注点
+  - 移除已完成或已放弃的事项
+  - 保留 3-5 个仍然活跃且相关的并行主题
+
+- 更新 history 时：
+  按时间顺序将新信息整合到对应时间段
+
+- 保持技术准确性：
+  保留技术、公司和项目的精确名称
+
+- 优先记录对未来交互和个性化有帮助的信息
+
+- 重要：
+  不要将文件上传事件记录到记忆中。
+  上传文件属于当前会话范围内的临时信息，
+  在未来会话中无法访问。
+  记录上传事件会导致后续对话产生混淆。
+
+仅返回合法 JSON，不要输出解释或 Markdown。
+"""
 
 
 # Prompt template for extracting facts from a single message
