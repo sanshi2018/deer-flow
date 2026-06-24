@@ -38,11 +38,11 @@ class GuardrailDecision:
 
 @runtime_checkable
 class GuardrailProvider(Protocol):
-    """Contract for pluggable tool-call authorization.
-
-    Any class with these methods works - no base class required.
-    Providers are loaded by class path via resolve_variable(),
-    the same mechanism DeerFlow uses for models, tools, and sandbox.
+    """
+    可插拔工具调用授权的协议/约定。
+    任何具备这些方法的类都可以工作——不需要基类。
+    提供者（Providers）通过 resolve_variable() 的类路径进行加载，
+    这与 DeerFlow 加载模型（models）、工具（tools）和沙箱（sandbox）的机制相同。
     """
 
     name: str

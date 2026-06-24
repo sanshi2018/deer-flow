@@ -101,16 +101,17 @@ flowchart TB
     DECISION{"decision.allow?"}
     DENIED["build_denied_message → ToolMessage(status=error)"]
     PASS["handler(request) ← 正常调用 tool"]
+    RAISE["re-raise GraphBubbleUp"]
 
     REQ --> BUILD --> CALL --> BUBBLE
-    BUBBLE -->|是 (HITL signal)| RAISE["re-raise GraphBubbleUp"]
-    BUBBLE -->|否| EXC
-    EXC -->|是| FAILMODE
-    FAILMODE -->|true 默认| DENIED
-    FAILMODE -->|false| PASS
-    EXC -->|否| DECISION
-    DECISION -->|allow=False| DENIED
-    DECISION -->|allow=True| PASS
+    BUBBLE -->|"是 (HITL signal)"| RAISE
+    BUBBLE -->|"否"| EXC
+    EXC -->|"是"| FAILMODE
+    FAILMODE -->|"true 默认"| DENIED
+    FAILMODE -->|"false"| PASS
+    EXC -->|"否"| DECISION
+    DECISION -->|"allow=False"| DENIED
+    DECISION -->|"allow=True"| PASS
 
     classDef secure fill:#ffcccc,stroke:#cc0000
     class DENIED secure

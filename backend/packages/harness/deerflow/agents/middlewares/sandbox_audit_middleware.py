@@ -62,15 +62,14 @@ _MEDIUM_RISK_PATTERNS: list[re.Pattern[str]] = [
 
 
 def _split_compound_command(command: str) -> list[str]:
-    """Split a compound command into sub-commands (quote-aware).
+    """将复合命令拆分为子命令（支持引号识别）。
 
-    Scans the raw command string so unquoted shell control operators are
-    recognised even when they are not surrounded by whitespace
-    (e.g. ``safe;rm -rf /`` or ``rm -rf /&&echo ok``). Operators inside
-    quotes are ignored. If the command ends with an unclosed quote or a
-    dangling escape, return the whole command unchanged (fail-closed —
-    safer to classify the unsplit string than silently drop parts).
-    """
+    扫描原始命令字符串，以便即使在未被空格包围的情况下
+    （例如 safe;rm -rf / 或 rm -rf /&&echo ok），
+    也能识别出未加引号的 Shell 控制操作符。引号内部的操作符将被忽略。
+    如果命令以未闭合的引号或悬空的转义符结尾，则原样返回整个命令
+    （采用“故障闭合/安全失败”原则——将未拆分的字符串进行整体分类，
+    比默默丢弃部分内容更安全）。"""
     parts: list[str] = []
     current: list[str] = []
     in_single_quote = False
