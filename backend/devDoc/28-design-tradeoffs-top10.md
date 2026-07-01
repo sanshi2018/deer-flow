@@ -55,8 +55,8 @@ mindmap
       5·Memory 异步队列
       7·业务表与 Checkpointer 分离
     安全与并发
-      6·(sandbox_id,path) 弱引用锁
-      9·禁 host bash + verbose 消息
+      id1["6·(sandbox_id,path) 弱引用锁"]
+      id2["9·禁 host bash + verbose 消息"]
 ```
 
 ---

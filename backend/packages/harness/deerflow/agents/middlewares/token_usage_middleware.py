@@ -272,12 +272,12 @@ class TokenUsageMiddleware(AgentMiddleware):
         if not messages:
             return None
 
-        # Annotate subagent token usage onto the AIMessage that dispatched it.
-        # When a task tool completes, its usage is cached by tool_call_id.  Detect
-        # the ToolMessage → search backward for the corresponding AIMessage → merge.
-        # Walk backward through consecutive ToolMessages before the new AIMessage
-        # so that multiple concurrent task tool calls all get their subagent tokens
-        # written back to the same dispatch message (merging into one update).
+       # 将子智能体（subagent）的 Token 消耗标注到分发它的 AIMessage 上。
+       # 当一个任务工具（task tool）执行完成时，其 Token 消耗会通过 tool_call_id 进行缓存。
+       # 检测到 ToolMessage 后 → 向前搜索对应的 AIMessage → 进行合并。
+       # 在新的 AIMessage 之前，向前遍历连续的 ToolMessage，
+       # 以便多个并发的任务工具调用都能将其子智能体的
+       # Token 写入到同一个分发消息中（合并为一次更新）。
         state_updates: dict[int, AIMessage] = {}
         if len(messages) >= 2:
             from deerflow.tools.builtins.task_tool import pop_cached_subagent_usage
@@ -287,19 +287,17 @@ class TokenUsageMiddleware(AgentMiddleware):
                 tool_msg = messages[idx]
                 if not isinstance(tool_msg, ToolMessage) or not tool_msg.tool_call_id:
                     break
-
+                # ToolMessage 或者是 含有 tool_call_id的AiMessage
                 subagent_usage = pop_cached_subagent_usage(tool_msg.tool_call_id)
                 if subagent_usage:
-                    # Search backward from the ToolMessage to find the AIMessage
-                    # that dispatched it.  A single model response can dispatch
-                    # multiple task tool calls, so we can't assume a fixed offset.
+                    # 从 ToolMessage 向前搜索，以找到分发它的 AIMessage。
+                    # 单次模型响应可能会分发多个任务工具调用，因此我们不能假定一个固定的偏移量。
                     dispatch_idx = idx - 1
                     while dispatch_idx >= 0:
                         candidate = messages[dispatch_idx]
                         if isinstance(candidate, AIMessage) and _has_tool_call(candidate, tool_msg.tool_call_id):
-                            # Accumulate into an existing update for the same
-                            # AIMessage (multiple task calls in one response),
-                            # or merge fresh from the original message.
+                            # 累积到针对同一个 AIMessage 的现有更新中（单次响应中包含多个任务调用），
+                            # 或者基于原始消息进行全新合并。
                             existing_update = state_updates.get(dispatch_idx)
                             prev = existing_update.usage_metadata if existing_update else (getattr(candidate, "usage_metadata", None) or {})
                             merged = {

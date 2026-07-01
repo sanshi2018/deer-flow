@@ -781,6 +781,7 @@ print(f"  ⭐ token_urlsafe(64) → ~86 字符 URL-safe base64")
 
 > **参考答案**:
 > PRD 场景对照:
+> 
 > | 场景 | 选 stateless | 选 thread-bound |
 > |---|---|---|
 > | 用户多轮对话 | | ✅ 需要 thread 持久化历史 |
@@ -789,6 +790,7 @@ print(f"  ⭐ token_urlsafe(64) → ~86 字符 URL-safe base64")
 > | API for "summarize this document"(一次性) | ✅ | |
 > | webhook 触发的 agent | 看产品策略 | |
 > | 后台批处理(每行一个独立 run) | ✅ | |
+
 > 关键判据:**是否需要跨多次 invoke 的历史/上下文持久化**。
 > DeerFlow 两套并存是对的 —— **不强迫所有调用方都用 thread 模型**。
 

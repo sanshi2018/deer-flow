@@ -1,18 +1,16 @@
-"""Run event capture via LangChain callbacks.
+"""
+通过 LangChain 回调机制捕获运行事件。
+RunJournal 位于 LangChain 的回调机制与可插拔的 RunEventStore 之间。
+它将回调数据标准化为 RunEvent 记录，并处理 Token 消耗的累积。
 
-RunJournal sits between LangChain's callback mechanism and the pluggable
-RunEventStore. It standardizes callback data into RunEvent records and
-handles token usage accumulation.
-
-Key design decisions:
-- on_llm_new_token is NOT implemented -- only complete messages via on_llm_end
-- on_chat_model_start captures structured prompts as llm_request (OpenAI format) and
-  extracts the first human message for run.input, because it is more reliable than
-  on_chain_start (fires on every node) — messages here are fully structured.
-- on_chain_start with parent_run_id=None emits a run.start trace marking root invocation.
-- on_llm_end emits llm_response in OpenAI Chat Completions format
-- Token usage accumulated in memory, written to RunRow on run completion
-- Caller identification via tags injection (lead_agent / subagent:{name} / middleware:{name})
+关键设计决策：
+未实现 on_llm_new_token —— 仅通过 on_llm_end 捕获完整消息。
+on_chat_model_start 会将结构化提示词（prompts）捕获为 llm_request（OpenAI 格式），并提取第一条人类（human）消息作为 run.input，
+因为这比 on_chain_start（会在每个节点上触发）更可靠 —— 这里的消息是完全结构化的。
+带有 parent_run_id=None 的 on_chain_start 会输出一条 run.start 追踪记录，用于标记根调用（root invocation）。
+on_llm_end 会以 OpenAI Chat Completions 的格式输出 llm_response。
+Token 消耗在内存中进行累积，并在运行完成时写入 RunRow。
+通过注入标签（tags）来进行调用者身份识别（lead_agent / subagent:{name} / middleware:{name}）。
 """
 
 from __future__ import annotations
